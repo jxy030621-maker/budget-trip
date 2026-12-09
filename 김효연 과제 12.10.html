@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget Trip Challenge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: friendly classroom travel game, clear and calm, made for B1–B2 learners.
+   IDEA: a rail route map and group chat: you and three AI teammates plan one trip from Seoul.
+   PICTURE: a KTX-style route map with hidden "₩?" prices; later, a team chat that is the game board.
+   COLOUR and TYPE: deep sea blue band, warm sand ground, coral accent; stage colours Pre blue, During amber, Post teal. Archivo + Inter.
+   LAYOUT: hero, team setup, sticky stage navigation, one band per stage, result, teacher guide and sources. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F3EC,#0F1A24);--card:light-dark(#FFFFFF,#16252F);--ink:light-dark(#13212E,#E8EEF2);--soft:light-dark(#4A5866,#A9B8C4);
+--line:light-dark(#E2DCCF,#2A3B48);--sea:#0E4C6E;--coral:light-dark(#C9472F,#FF8A70);
+--pre:light-dark(#2F6FB0,#7DB4EC);--preb:light-dark(#E7F1FB,#17304A);
+--dur:light-dark(#9A6A08,#F0C060);--durb:light-dark(#FBF0D8,#3A2E12);
+--post:light-dark(#1F7A6E,#6FD0C2);--postb:light-dark(#E2F3F0,#123A35);
+--ok:light-dark(#1F7A4D,#7FDCA8);--no:light-dark(#B23A2A,#FF9B8A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans KR",Arial,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+h1,h2,h3{font-family:Archivo,Inter,Arial,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;margin-bottom:8px}
+h3{font-size:20px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 12px}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}
+.hero{background:var(--sea);color:#F4F1EA}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero p{color:#CFE0EA;font-size:18px;max-width:34em}
+.q{font-family:Archivo,Inter,sans-serif;font-size:22px;font-weight:700;color:#FFD9A8;margin:18px 0 22px}
+.map{width:100%;max-width:460px;justify-self:center;aspect-ratio:400/430}
+.map .route{fill:none;stroke:#9AD0E8;stroke-width:3;stroke-dasharray:6 7}
+.map .dot{fill:#F4F1EA}.map .hub{fill:#FFD9A8}
+.map text{fill:#F4F1EA;font:600 15px Inter,sans-serif}
+.map .tag rect{fill:#C9472F}.map .tag text{fill:#fff;font:700 13px Archivo,sans-serif}
+@media(prefers-reduced-motion:no-preference){.map .route{animation:dash 2.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-26}}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid transparent;background:var(--coral);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;border-color:currentColor;color:inherit}
+.btn.small{min-height:40px;padding:6px 16px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #FFB547;outline-offset:2px}
+nav.stages{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav.stages .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+nav.stages a{flex:none;padding:8px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.stages a:hover{background:var(--bg)}
+.chip{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:600;font-size:14px;margin-bottom:12px}
+.setup .chip{background:light-dark(#FBE6E0,#3A1E18);color:var(--coral)}
+.pre .chip{background:var(--preb);color:var(--pre)}.during .chip{background:var(--durb);color:var(--dur)}.post .chip{background:var(--postb);color:var(--post)}
+.lead{font-size:18px;color:var(--soft);max-width:46em}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.step{margin-top:36px}
+.step-h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px}
+.time{font-weight:600;color:var(--soft);font-size:15px}
+.pic{height:110px;border-radius:12px;margin-bottom:12px;display:block;width:100%}
+select,input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+.res{font-weight:600;margin-top:10px;min-height:1.6em}
+.good{color:var(--ok)}.bad{color:var(--no)}
+.rank{list-style:none;padding:0;margin:0}
+.rank li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--bg)}
+.rank .n{font-family:Archivo,sans-serif;font-weight:800;width:2.2em;color:var(--pre)}
+.rank .c{flex:1;font-weight:600}
+.iconbtn{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:18px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.pills button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.team{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:16px}
+.mate{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 18px Archivo,sans-serif;color:#fff}
+.mate small{display:block;color:var(--soft);font-size:13px}
+.city{border-top:6px solid var(--dur)}
+.city .cost{background:var(--durb);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:15px}
+.city .cost b{white-space:nowrap}
+.hidden-note{padding:28px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:18px}
+.chat{display:flex;flex-direction:column;height:min(560px,75vh);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.chat-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chat-h b{font-family:Archivo,sans-serif}
+.badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;max-width:88%}
+.msg .av{width:36px;height:36px;font-size:15px}
+.msg .bub{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.msg .who{font-size:13px;font-weight:700;color:var(--soft);margin-bottom:2px}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .bub{background:light-dark(#DCEBF7,#1D3A55);border-color:transparent}
+.msg.sys{align-self:center;max-width:100%}
+.msg.sys .bub{background:transparent;border:1px dashed var(--line);font-size:14px;color:var(--soft);text-align:center}
+.typing{font-size:14px;color:var(--soft);padding:0 16px 8px;min-height:22px}
+.compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.compose input{flex:1}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 0}
+.quick button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 14px Inter,sans-serif;cursor:pointer;min-height:36px}
+.big{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(28px,3.5vw,40px);color:var(--post);white-space:nowrap}
+.score{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(56px,9vw,96px);line-height:1;color:var(--coral)}
+.mode{font-size:14px;color:var(--soft)}
+.twist{background:var(--sea);color:#F4F1EA;border:none}
+.twist td,.twist th{border-color:#2D6A8C;color:#F4F1EA}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:80px;margin-top:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700;font-family:Archivo,sans-serif;font-size:18px;min-height:32px}
+.muted{color:var(--soft);font-size:14px}
+.ov{display:flex;flex-direction:column;gap:6px}.ov p{margin:0}.ov a{font-weight:600;color:var(--coral)}
+.ovk{font-size:14px;font-weight:700;color:var(--coral)}
+footer{padding:28px max(5vw,16px);color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.map{max-width:360px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--soft);font-size:13px}.stack td:empty{display:none}.msg{max-width:96%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero" id="home">
+<div class="wrap">
+<div>
+<h1>The Ultimate ₩250,000 Budget Trip Challenge</h1>
+<p class="q">You and three AI teammates. Four cities. One trip. Can you agree?</p>
+<p>Each of you reads different cities. Share what you know in English, then persuade your team to choose the best destination within the budget.</p>
+<div class="row"><a class="btn" href="#setup">Join your team</a><a class="btn ghost" href="#teacher">Teacher’s guide</a></div>
+</div>
+<svg class="map" viewBox="0 0 400 430" role="img" aria-label="Route map from Seoul to Gangneung, Jeonju, Busan and Yeosu, with hidden prices">
+<path class="route" d="M140 80 Q220 40 300 70"/><path class="route" d="M140 80 Q110 180 140 270"/><path class="route" d="M140 80 Q260 180 310 340"/><path class="route" d="M140 80 Q170 250 170 380"/>
+<circle class="hub" cx="140" cy="80" r="11"/><text x="62" y="70">Seoul</text>
+<circle class="dot" cx="300" cy="70" r="8"/><text x="268" y="104">Gangneung</text>
+<circle class="dot" cx="140" cy="270" r="8"/><text x="70" y="275">Jeonju</text>
+<circle class="dot" cx="310" cy="340" r="8"/><text x="324" y="345">Busan</text>
+<circle class="dot" cx="170" cy="380" r="8"/><text x="186" y="410">Yeosu</text>
+<g class="tag"><rect x="318" y="44" width="44" height="24" rx="12"/><text x="331" y="61">₩?</text></g>
+<g class="tag"><rect x="160" y="250" width="44" height="24" rx="12"/><text x="173" y="267">₩?</text></g>
+<g class="tag"><rect x="290" y="300" width="44" height="24" rx="12"/><text x="303" y="317">₩?</text></g>
+<g class="tag"><rect x="110" y="368" width="44" height="24" rx="12"/><text x="123" y="385">₩?</text></g>
+</svg>
+</div>
+</header>
+
+<nav class="stages" aria-label="Game stages"><div class="wrap">
+<a href="#overview">About</a><a href="#before">Pre-stage</a><a href="#during">During-stage</a><a href="#post">Post-stage</a><a href="#result">Result</a><a href="#teacher">Teacher’s guide</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main>
+<!-- OVERVIEW -->
+<section class="band" id="overview"><div class="wrap">
+<h2>About this activity</h2>
+<p class="lead">An integrated reading and speaking activity. Each part of the design is listed below in order, with a link to where it happens on this page.</p>
+<div class="grid g2" style="margin-top:20px">
+<article class="card ov"><p class="ovk">i · Target learners and topic</p><h3>Korean university EFL students, aged 19–24, CEFR B1–B2</h3><p>Used in a university English class or for self-study. Topic: planning a weekend trip in Korea on a student budget, a real decision these learners make with friends.</p><a href="#teacher">Teacher’s guide →</a></article>
+<article class="card ov"><p class="ovk">ii · Reading texts</p><h3>One authentic article and four adapted profiles</h3><p><b>Authentic:</b> National Geographic, “Beyond Seoul” (about B2), read before class with top-down and bottom-up support. <b>Adapted:</b> four city profiles of about 80 words each, drafted with AI at B1–B2. Facts were checked against VisitKorea and Korail, every cost total was recalculated, and prices are labelled instructional estimates.</p><a href="#before">Pre-class reading →</a></article>
+<article class="card ov"><p class="ovk">iii · Three stages, one topic</p><h3>Predict → check → decide</h3><p><a href="#before">Pre-stage</a>: article, background knowledge, prediction and key vocabulary. <a href="#during">During-stage</a>: read two cities and share in a jigsaw chat to complete the chart and check the prediction. <a href="#post">Post-stage</a>: negotiate one destination with the team.</p></article>
+<article class="card ov"><p class="ovk">iv · Target linguistic feature</p><h3>Modifying comparatives and superlatives</h3><p>slightly / considerably / far + comparative; by far + superlative. Noticed in the article (“notably cheaper than Seoul”), practised in the Pre-stage quiz, guided with sentence frames in the During-stage chat, and used freely in the Post-stage negotiation, where teammates are persuaded only by it.</p><a href="#pre">TLF warm-up →</a></article>
+<article class="card ov"><p class="ovk">v · Communicative task types</p><h3>Jigsaw + decision-making</h3><p><b>Jigsaw:</b> each student reads 2 of the 4 cities and must ask and explain to complete the chart. <b>Decision-making:</b> the team must agree on one destination within ₩1,000,000 and keep a ₩50,000 buffer. One student plays with three AI teammates.</p><a href="#during">Start the jigsaw →</a></article>
+<article class="card ov"><p class="ovk">vi · Web page built with AI · vii · Guide and sources</p><h3>Built with Claude and ChatGPT, published on GitHub Pages</h3><p>The teacher’s guide (learners, objectives, how to use) and all sources with URLs and the AI tools used are at the end of this page.</p><div class="row" style="margin-top:4px"><a href="#teacher">Teacher’s guide →</a><a href="#sources">Sources and AI tools →</a></div></article>
+</div>
+</div></section>
+
+<!-- BEFORE CLASS -->
+<section class="band pre" id="before" style="background:light-dark(#EEF5FB,#101F2C)"><div class="wrap">
+<span class="chip">Pre-stage · Part 1 · Before class · 15 min</span>
+<h2>Read a real travel article first</h2>
+<p class="lead">Read <b>“Beyond Seoul: 5 South Korean cities worth exploring”</b> by Ben McKechnie (National Geographic, 22 November 2024). First read quickly for the big picture (top-down), then read again for details (bottom-up).</p>
+<div class="row"><a class="btn" href="https://www.nationalgeographic.com/travel/article/south-korean-cities-worth-exploring-beyond-seoul">Open the article</a><span class="muted">Opens on the National Geographic website.</span></div>
+
+<div class="step">
+<div class="step-h"><h3>Top-down: read for the big picture</h3><span class="time">5 min · skim the title, headings and first lines</span></div>
+<div class="grid g2">
+<div class="card">
+<p><b>1. What is the main idea of the article?</b></p>
+<div class="pills" id="td1"></div><p class="res" id="td1r"></p>
+<p style="margin-top:14px"><b>2. Match each city with its “Best for” heading.</b></p>
+<div class="scroll"><table class="stack" id="td2"><thead><tr><th>City</th><th>Best for</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="btn small" id="td2c">Check</button><span class="res" id="td2r"></span></div>
+</div>
+<div class="card">
+<p><b>3. Which city in the article would you recommend?</b> Use the headings, not the details.</p>
+<div id="td3"></div>
+<div class="row"><button class="btn small" id="td3c">Check</button><span class="res" id="td3r"></span></div>
+</div>
+</div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>Bottom-up: read for details</h3><span class="time">8 min · scan for facts, words and grammar</span></div>
+<div class="grid g2">
+<div class="card">
+<p><b>4. Find the facts.</b></p>
+<div id="bu1"></div>
+<div class="row"><button class="btn small" id="bu1c">Check</button><span class="res" id="bu1r"></span></div>
+</div>
+<div class="card">
+<p><b>5. Words in context.</b> Find each word in the article and choose its meaning.</p>
+<div class="scroll"><table class="stack" id="bu2"><thead><tr><th>Word (section)</th><th>Meaning</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="btn small" id="bu2c">Check</button><span class="res" id="bu2r"></span></div>
+<p style="margin-top:16px"><b>6. Notice the grammar.</b> In the Gwangju section, nightlife is described as “______ cheaper than Seoul.” Which word goes in the gap?</p>
+<input id="bu3" placeholder="Type one word" aria-label="Missing modifier">
+<div class="row"><button class="btn small" id="bu3c">Check</button></div><p class="res" id="bu3r"></p>
+</div>
+</div>
+</div>
+
+<div class="card" style="margin-top:24px;background:var(--preb);border-color:transparent">
+<h3>Bring this to class</h3>
+<p>Busan and Gangneung from the article are also in today’s game. Which one would you choose for a weekend, and why? Write one sentence with a modifier (slightly, considerably, far, notably, by far).</p>
+<textarea id="bring" placeholder="I’d choose Gangneung because it is far quieter than Busan…"></textarea>
+<p class="muted">Saved on this device.</p>
+</div>
+</div></section>
+
+<!-- SETUP -->
+<section class="band setup" id="setup"><div class="wrap">
+<span class="chip">Pre-stage · Part 2 · Join your team · 1 min</span>
+<h2>Choose your role and your persona</h2>
+<p class="lead">Your role decides which two cities you read. Your persona decides what you care about in the negotiation. Your three AI teammates take the other roles and personas.</p>
+<div class="grid g2" style="margin-top:20px">
+<div class="card">
+<h3>Your role</h3>
+<div class="pills" id="roleP" role="group" aria-label="Choose your role"></div>
+<h3 style="margin-top:12px">Your persona</h3>
+<div class="pills" id="perP" role="group" aria-label="Choose your persona"></div>
+<p class="muted" id="perDesc"></p>
+<div class="row"><button class="btn" id="startBtn">Meet my team</button><button class="btn small ghost" id="resetBtn">Start over</button></div>
+</div>
+<div class="card">
+<h3>Your team</h3>
+<div class="team" id="team"><p class="muted">Choose a role and a persona, then press “Meet my team”.</p></div>
+<p class="mode" id="modeNote" style="margin-top:14px"></p>
+</div>
+</div>
+</div></section>
+
+<!-- PRE -->
+<section class="band pre" id="pre"><div class="wrap">
+<span class="chip">Pre-stage · Part 3 · In class · 10 min</span>
+<h2>Predict before you read</h2>
+<p class="lead">Wake up what you already know, learn the key words, and practise the language you will need with your team.</p>
+
+<div class="step">
+<div class="step-h"><h3>① Guess the city</h3><span class="time">3 min</span></div>
+<div class="grid g4" id="guess"></div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>② Predict the cost ranking</h3><span class="time">2 min</span></div>
+<div class="grid g2">
+<div class="card">
+<p>Which city do you think is the <b>most expensive</b>? Which is the <b>least expensive</b>? Use the arrows. You will check your ranking after talking with your team.</p>
+<ol class="rank" id="rank"></ol>
+</div>
+<div class="card" style="background:var(--preb);border-color:transparent">
+<h3>Get ready to talk</h3>
+<p>“I think Busan will be the most expensive because the KTX is pricey.”</p>
+<p>“Jeonju might be cheaper than Gangneung because it’s closer to Seoul.”</p>
+<p class="muted">Your answers are saved on this device.</p>
+</div>
+</div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>③ Key vocabulary</h3><span class="time">3 min</span></div>
+<div class="card">
+<p>Match each word with its meaning. All of these words appear in the reading.</p>
+<div class="scroll"><table class="stack" id="vocab"><thead><tr><th>Word</th><th>Meaning</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="btn small" id="vocabCheck">Check answers</button><span class="res" id="vocabRes"></span></div>
+</div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>④ Target language warm-up</h3><span class="time">2 min</span></div>
+<div class="grid g2">
+<div class="card">
+<h3>How big is the difference?</h3>
+<p><b>Comparative + degree:</b> slightly &lt; considerably &lt; far<br><span class="muted">This coffee is <b>slightly</b> more expensive. A taxi is <b>far</b> more expensive than the subway.</span></p>
+<p><b>Superlative + emphasis:</b> by far<br><span class="muted">The subway is <b>by far the most</b> convenient option.</span></p>
+<p class="muted">“by far” goes with superlatives (by far the cheapest), not comparatives. Your teammates will be listening for these!</p>
+</div>
+<div class="card" id="tlfQuiz"></div>
+</div>
+</div>
+</div></section>
+
+<!-- DURING -->
+<section class="band during" id="during" style="background:light-dark(#FFFBF2,#121E27)"><div class="wrap">
+<span class="chip">During-stage · Jigsaw · 20 min</span>
+<h2>Read your cities, then share in the team chat</h2>
+<p class="lead">You can read only your two cities. Your teammates know the other two. <b>Ask them</b> about the cities you didn’t read, and <b>tell them</b> about yours. Fill in the chart as you go.</p>
+
+<div class="step">
+<div class="step-h"><h3>Your reading cards</h3><span class="time">6 min: read and take notes</span></div>
+<div class="row" style="margin-top:0"><button class="btn small ghost" id="hideCards" aria-pressed="false">Hide my cards while I chat</button>
+<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="review" style="width:22px;min-height:22px"> Review mode (after the game: show all four cities)</label></div>
+<div class="grid g2" style="margin-top:16px">
+<div class="card" style="background:var(--durb);border-color:transparent"><b>Top-down first:</b> skim each card. In one sentence, what kind of trip is this city good for?</div>
+<div class="card" style="background:var(--durb);border-color:transparent"><b>Then bottom-up:</b> scan for the three cost items, the total, the travel time and two attractions. Put them in your chart.</div>
+</div>
+<div id="cards" class="grid g2" style="margin-top:20px"></div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>Team chat: share information</h3><span class="time">10 min</span></div>
+<div class="grid g2">
+<div class="chat" id="jigChat">
+<div class="chat-h"><b>Team chat · Read &amp; share</b><span class="badge" id="jigBadge">Told the team: 0 / 2 cities</span></div>
+<div class="quick" id="jigQuick"></div>
+<div class="log" id="jigLog" aria-live="polite"></div>
+<div class="typing" id="jigTyping"></div>
+<form class="compose" id="jigForm"><input id="jigIn" placeholder="Ask about a city or tell your team about yours…" aria-label="Message to your team" autocomplete="off"><button class="btn small">Send</button></form>
+</div>
+<div class="card">
+<h3>Comparison chart</h3>
+<div class="scroll"><table class="stack" id="chart"><thead><tr><th>City</th><th>Cost per person (₩)</th><th>Travel</th><th>Attractions &amp; food</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="btn small" id="costCheck">Check costs</button><span class="res" id="costRes"></span></div>
+<h3 style="margin-top:22px">Check your prediction</h3>
+<button class="btn small ghost" id="predCheck">Compare rankings</button>
+<div class="scroll" id="predOut" style="margin-top:12px"></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<!-- POST -->
+<section class="band post" id="post"><div class="wrap">
+<span class="chip">Post-stage · Decision-Making · 25 min</span>
+<h2>Persuade your team</h2>
+<p class="lead">“Choose the destination that <b>best balances everyone’s priorities</b> within the budget, not simply the cheapest one.” Your teammates defend their own priorities. They change their minds only when you give a good reason with a comparison.</p>
+
+<div class="grid g4" style="margin-top:24px">
+<div class="card"><div class="big">₩1,000,000</div><p>Group budget (₩250,000 × 4)</p></div>
+<div class="card"><div class="big">₩50,000</div><p>Emergency buffer you must keep</p></div>
+<div class="card"><div class="big">₩950,000</div><p>The most your group can spend</p></div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>① Calculate and take a position</h3><span class="time">5 min</span></div>
+<div class="card">
+<p>Use your chart. Work out each city’s group total and buffer yourself, then check your math.</p>
+<div class="scroll"><table class="stack" id="calc"><thead><tr><th>City</th><th>Group total (₩)</th><th>Buffer: ₩1,000,000 − total</th><th>Keeps ₩50,000?</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="btn small" id="calcCheck">Check my math</button><span class="res" id="calcRes"></span></div>
+</div>
+</div>
+
+<div class="step">
+<div class="step-h"><h3>② Negotiate with your team</h3><span class="time">15 min</span></div>
+<div class="grid g2">
+<div class="chat" id="negChat">
+<div class="chat-h"><b>Team chat · Decide</b><span class="badge" id="negBadge">Comparisons with modifiers: 0 / 3</span></div>
+<div class="quick" id="negQuick"></div>
+<div class="log" id="negLog" aria-live="polite"></div>
+<div class="typing" id="negTyping"></div>
+<form class="compose" id="negForm"><input id="negIn" placeholder="Give your opinion with a reason…" aria-label="Message to your team" autocomplete="off"><button class="btn small">Send</button></form>
+</div>
+<div class="card">
+<h3>Propose the final decision</h3>
+<p>When you think the team is ready, propose one destination. Your team agrees only if the plan keeps the budget rules and you have given at least 3 comparisons with modifiers.</p>
+<label for="finalCity">Our destination</label>
+<select id="finalCity"><option value="">Choose…</option></select>
+<div class="row"><button class="btn" id="proposeBtn">Propose to the team</button></div>
+<p class="res" id="proposeRes"></p>
+<h3 style="margin-top:18px">Success criteria</h3>
+<ul id="crit" class="muted" style="padding-left:20px"></ul>
+</div>
+</div>
+</div>
+</div></section>
+
+<!-- RESULT -->
+<section class="band" id="result"><div class="wrap">
+<h2>Your trip result</h2>
+<p class="lead" id="resLead">Finish the negotiation to see your Trip Score.</p>
+<div class="grid g2" style="margin-top:20px">
+<div class="card">
+<div class="score" id="score">–</div><p class="muted">Trip Score out of 100</p>
+<div class="scroll"><table id="scoreT"><tbody></tbody></table></div>
+</div>
+<div class="card">
+<h3>AI feedback on your English</h3>
+<p>Get feedback on the comparisons you used, your reasons, and one thing to try next time.</p>
+<div class="row"><button class="btn small" id="fbBtn">Get feedback</button><button class="btn small ghost" id="fbCopy">Copy as a ChatGPT prompt</button></div>
+<div class="out" id="fbOut" aria-live="polite">Feedback will appear here.</div>
+</div>
+</div>
+<div class="card twist" style="margin-top:20px">
+<h3>Bonus round: Twist Card</h3>
+<p>“Your group must add one activity that costs ₩30,000 per person.” Does your choice still work? Recalculate, then reveal.</p>
+<button class="btn small" id="twistBtn">Reveal the answer</button>
+<div id="twistOut" class="scroll" style="margin-top:12px"></div>
+</div>
+</div></section>
+
+<!-- TEACHER -->
+<section class="band" id="teacher" style="padding-top:0"><div class="wrap">
+<h2>Teacher’s guide</h2>
+<p class="lead">A 55-minute integrated reading and speaking game. One student plays a four-person jigsaw and decision-making task with three AI teammates.</p>
+<details open><summary>Target learners and objectives</summary>
+<p><b>Learners:</b> Korean university EFL students, aged 19–24, CEFR B1–B2. Each student plays on a laptop or phone; the game also works for self-study and absent students.</p>
+<ol><li>Find key information about destinations, travel time and costs in short texts.</li><li>Explain what they read and ask for missing information in English.</li><li>Compare options using comparatives and superlatives with modifiers.</li><li>Give reasons, negotiate and reach a group decision within a budget.</li></ol>
+<p><b>Target linguistic feature:</b> modifying comparatives and superlatives (slightly / considerably / far + comparative; by far + superlative). Noticed in the article, practised in the Pre-stage, guided in the During-stage chat, used freely in the Post-stage negotiation.</p>
+<p><b>Topic:</b> planning a weekend trip in Korea on a student budget, a real decision these learners make with friends.</p>
+</details>
+<details><summary>Top-down and bottom-up reading</summary>
+<ul>
+<li><b>Before class (authentic text):</b> students skim the National Geographic article for its main idea and “Best for” headings and recommend cities from the headings (top-down). They then scan for specific facts, guess words from context and notice the modifier in “notably cheaper than Seoul” (bottom-up).</li>
+<li><b>In class (jigsaw cards):</b> students first skim each card for the kind of trip it offers (top-down), then scan for costs, travel time and attractions to fill in the chart (bottom-up).</li>
+<li>The article introduces Busan and Gangneung, so the pre-class reading leads straight into the game, where two more cities and a budget are added.</li>
+</ul>
+</details>
+<details><summary>How the AI teammates work</summary>
+<ul>
+<li><b>The information gap is kept.</b> The student reads only two cities. Each AI teammate knows only the cities of its role and shares them only when asked. Teammates also ask the student about the student’s cities, so the student must explain them.</li>
+<li><b>Real negotiation.</b> Each AI teammate defends its own persona’s priority and changes its mind only when the student gives a reason with a comparison.</li>
+<li><b>Built-in rules.</b> Teammates point out that Yeosu breaks the ₩50,000 buffer rule, and they accept a final decision only if it keeps the rules and the student has used at least 3 comparisons with modifiers.</li>
+<li><b>The student decides.</b> AI never makes the final choice; it gives feedback on language only.</li>
+<li>Opened in Claude, the teammates are powered by AI. Opened elsewhere (for example on GitHub Pages), a simpler built-in practice bot plays the teammates, and feedback can be copied into ChatGPT.</li>
+</ul>
+</details>
+<details><summary>Lesson timing</summary>
+<div class="scroll"><table class="stack"><thead><tr><th>Stage</th><th>Time</th><th>What students do</th></tr></thead><tbody>
+<tr><td>Before class</td><td class="num">15 min</td><td>Read the National Geographic article at home: top-down questions for the main idea and headings, then bottom-up questions for facts, words in context and the modifier “notably”.</td></tr>
+<tr><td>Team setup</td><td class="num">1 min</td><td>Choose a role (two cities) and a persona.</td></tr>
+<tr><td>Pre-Reading</td><td class="num">10 min</td><td>Guess the cities, predict the cost ranking, vocabulary and modifier quizzes.</td></tr>
+<tr><td>During-Reading</td><td class="num">20 min</td><td>Read two cities (6 min), exchange information in the team chat and fill in the chart (10 min), check costs and compare rankings (4 min).</td></tr>
+<tr><td>Post-Reading</td><td class="num">25 min</td><td>Calculate (5 min), negotiate in the team chat (15 min), propose a decision and review the Trip Score and feedback (5 min).</td></tr>
+</tbody></table></div>
+</details>
+<details><summary>Answer key</summary>
+<div class="scroll"><table class="stack"><thead><tr><th>City</th><th class="num">Per person</th><th class="num">Group of 4</th><th class="num">Buffer</th><th>₩50,000 rule</th></tr></thead><tbody id="key"></tbody></table></div>
+<p>There is no single right answer: Jeonju, Gangneung and Busan are all valid. Busan leaves only ₩31,600 free to spend. Gangneung often becomes the compromise.</p>
+</details>
+<details><summary>Why this is a CLT and TBLT task</summary>
+<ul><li>A real information gap: the student must ask and explain to complete the chart.</li><li>A clear outcome: one agreed destination within the budget.</li><li>The reading is needed for the speaking task, so the stages connect naturally.</li><li>The target language is needed to win: teammates are persuaded only by comparisons with modifiers.</li></ul>
+</details>
+</div></section>
+
+<!-- SOURCES -->
+<section class="band" id="sources" style="padding-top:0"><div class="wrap">
+<h2>Sources and AI tools</h2>
+<div class="grid g2" style="margin-top:16px">
+<div class="card"><h3>References</h3>
+<ul><li>McKechnie, B. (2024, November 22). <a href="https://www.nationalgeographic.com/travel/article/south-korean-cities-worth-exploring-beyond-seoul">Beyond Seoul: 5 South Korean cities worth exploring</a>. National Geographic. Pre-class reading.</li><li><a href="https://english.visitkorea.or.kr">Korea Tourism Organization (VisitKorea)</a>: destination information</li><li><a href="https://www.letskorail.com">Korail</a>: KTX routes and travel times</li></ul>
+<p class="muted">All prices are instructional estimates for this activity, not real travel quotations.</p></div>
+<div class="card"><h3>AI tools used</h3>
+<ul><li>ChatGPT: drafting and adapting the reading texts and activity ideas</li><li>Claude: lesson design feedback, slides, building this page, and the AI teammates and feedback in the page</li></ul>
+<p class="muted">The four city profiles were drafted with ChatGPT, checked against VisitKorea and Korail, adjusted to CEFR B1–B2 (about 80 words each), and every cost total was recalculated. All AI-generated materials were reviewed by the teacher before publication.</p></div>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap">The Ultimate ₩250,000 Budget Trip Challenge · Integrated reading and speaking game · Prices are instructional estimates.</div></footer>
+
+<script>
+{
+const S={get(k,d){try{const v=localStorage.getItem('btc2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('btc2_'+k,JSON.stringify(v))}catch(e){}}};
+const won=n=>'₩'+n.toLocaleString('en-US');
+const $=id=>document.getElementById(id);
+const num=v=>+String(v).replace(/[^0-9]/g,'');
+
+const C={
+busan:{name:'Busan',title:'An Exciting Coastal City',total:229600,cost:[['Round-trip KTX',119600],['1-night guesthouse',45000],['Food & local transport',65000]],
+travel:'The KTX from Seoul is fast and convenient, but the tickets are relatively pricey.',see:'It has famous beaches like Haeundae and Gwangalli, bustling seafood markets, and cheap street food like ssiat hotteok.',
+text:'Busan is South Korea’s second-largest city and a top destination for students who enjoy a lively atmosphere. Located on the southeastern coast, it offers famous beaches like Haeundae and Gwangalli, bustling traditional seafood markets, and modern shopping districts. Traveling from Seoul by KTX is fast and convenient, though tickets are relatively pricey. Local subway lines connect major attractions easily, and street food such as <i>ssiat hotteok</i> and fish cakes is very affordable.'},
+jeonju:{name:'Jeonju',title:'A Cultural Experience',total:156000,cost:[['Round-trip express bus',46000],['1-night hanok stay (shared)',55000],['Food & local transport',55000]],
+travel:'It’s closer to Seoul, you go by express bus, and most places are within walking distance.',see:'The Hanok Village has over 700 traditional houses, you can rent hanbok, and the bibimbap is famous.',
+text:'Jeonju is famous for preserving traditional Korean culture and heritage. Its main attraction, Jeonju Hanok Village, features over 700 traditional wooden houses where visitors can rent <i>hanbok</i> and explore quiet alleys. Jeonju is also well known across Korea for its rich food culture, especially <i>bibimbap</i> and <i>kongnamul gukbap</i>. Because the city is closer to Seoul and most attractions are within walking distance, travel expenses remain very low.'},
+gangneung:{name:'Gangneung',title:'A Relaxing Ocean Escape',total:170200,cost:[['Round-trip KTX',55200],['1-night pension/motel (shared)',50000],['Food, cafés & local transport',65000]],
+travel:'The KTX from Seoul takes under two hours, so it’s very accessible.',see:'You can walk on Gyeongpo Beach, through pine forests, and relax at ocean-view cafés on Anmok Coffee Street. Cafés and seafood can add up, though.',
+text:'Situated on the east coast, Gangneung is ideal for travelers looking for peaceful ocean views and nature. Visitors often walk along Gyeongpo Beach, stroll through pine forests, and relax at famous ocean-view cafes along Anmok Coffee Street. The KTX train from Seoul takes under two hours, making it a very accessible weekend trip. While cafes and seafood restaurants can add up, basic transportation and accommodation are reasonably priced.'},
+yeosu:{name:'Yeosu',title:'A Beautiful Coastal Getaway',total:244000,cost:[['Round-trip KTX',94000],['1-night boutique hotel (shared)',65000],['Food, cable car & local transport',85000]],
+travel:'Getting to Yeosu takes longer than the other cities.',see:'It has a romantic night view, islands like Odongdo, a cable car over the sea, and fresh gejang (marinated crab).',
+text:'Yeosu, located on the southern coast, is celebrated for its romantic night scenery, islands, and coastal cable car. Travelers can walk across Odongdo Island, enjoy fresh marinated crab (<i>gejang</i>), and listen to street performers by the sea at night. However, getting to Yeosu takes longer, and local attractions like the marine cable car and ferry rides make overall expenses higher than in other cities.'}};
+const IDS=['busan','jeonju','gangneung','yeosu'];
+const ROLES={A:['busan','jeonju'],B:['jeonju','gangneung'],C:['gangneung','yeosu'],D:['yeosu','busan']};
+const PER={'The Saver':'Wants to save money and keep a large buffer.','The Planner':'Wants a short, less tiring trip.','The Explorer':'Cares about scenery, atmosphere and culture.','The Foodie':'Cares about local food, markets and cafés.'};
+const COL={'The Saver':'#2F6FB0','The Planner':'#1F7A6E','The Explorer':'#8A4FB8','The Foodie':'#C9472F'};
+const NAMES=['Minji','Jun','Sora'];
+const breakdown=c=>C[c].cost.map(([k,v])=>`${k} ${won(v)}`).join(', ');
+const mod=(a,b)=>{const r=Math.abs(C[a].total-C[b].total)/Math.min(C[a].total,C[b].total);return r<0.12?'slightly':r<0.35?'considerably':'far'};
+const cmp=(a,b)=>`${C[a].name} is ${mod(a,b)} ${C[a].total>C[b].total?'more expensive':'cheaper'} than ${C[b].name}`;
+
+/* ---------- game state ---------- */
+let G=S.get('game',null);
+const save=()=>S.set('game',G);
+let pickRole=G?G.role:'',pickPer=G?G.persona:'';
+
+/* ---------- AI ---------- */
+let sample=null;
+const modeNote=()=>{$('modeNote').textContent=sample?'AI teammates are on: they will talk with you in real time.':'Practice mode: built-in teammates (open this page in Claude for full AI teammates).'};
+modeNote();
+if(window.claude&&claude.use){claude.use('sample').then(s=>{if(s){sample=s;modeNote()}}).catch(()=>{})}
+
+/* ---------- setup ---------- */
+const drawSetup=()=>{
+$('roleP').innerHTML=Object.keys(ROLES).map(r=>`<button data-r="${r}" aria-pressed="${pickRole===r}">Student ${r}: ${ROLES[r].map(c=>C[c].name).join(' · ')}</button>`).join('');
+$('perP').innerHTML=Object.keys(PER).map(p=>`<button data-p="${p}" aria-pressed="${pickPer===p}">${p}</button>`).join('');
+$('perDesc').textContent=pickPer?PER[pickPer]:'';
+if(G){$('team').innerHTML=[{name:'You',persona:G.persona,role:G.role},...G.team].map(t=>`<div class="mate"><span class="av" style="background:${COL[t.persona]}">${t.name[0]}</span><div><b>${t.name}</b><small>${t.persona} · Student ${t.role}</small><small>Read: ${ROLES[t.role].map(c=>C[c].name).join(', ')}</small></div></div>`).join('')}};
+$('roleP').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){pickRole=b.dataset.r;drawSetup()}});
+$('perP').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pickPer=b.dataset.p;drawSetup()}});
+const newGame=()=>{
+if(!pickRole||!pickPer){$('perDesc').textContent='Choose a role and a persona first.';return false}
+const roles=Object.keys(ROLES).filter(r=>r!==pickRole),pers=Object.keys(PER).filter(p=>p!==pickPer);
+G={role:pickRole,persona:pickPer,team:roles.map((r,i)=>({name:NAMES[i],role:r,persona:pers[i]})),jig:[],neg:[],told:{},tlfJ:0,tlfN:0,turnsN:0,counter:0,costsOk:false,final:null,yeosuWarned:false};
+G.jig=jigOpening();G.neg=negOpening();save();return true};
+$('startBtn').onclick=()=>{if(G&&!confirm2())return;if(newGame()){drawAll();location.hash='pre'}};
+let armed=false;
+const confirm2=()=>{if(armed){armed=false;return true}armed=true;$('perDesc').textContent='This will start a new game. Press “Meet my team” again to confirm.';setTimeout(()=>armed=false,5000);return false};
+$('resetBtn').onclick=()=>{try{['game','chart','rank','crit','bring'].forEach(k=>localStorage.removeItem('btc2_'+k))}catch(e){}location.reload()};
+
+const mates=()=>G.team;
+const knows=(c)=>G.team.filter(t=>ROLES[t.role].includes(c));
+const mine=()=>ROLES[G.role];
+const missing=()=>IDS.filter(c=>!mine().includes(c));
+
+function jigOpening(){
+const t=G?G.team:[];return [
+{who:'sys',text:'Team chat started. Ask about the cities you didn’t read, and tell the team about yours.'},
+...t.map(m=>({who:m.name,text:`Hi! I’m ${m.name}. I read ${ROLES[m.role].map(c=>C[c].name).join(' and ')}.`})),
+{who:t.find(m=>!ROLES[m.role].includes(ROLES[G.role][0])).name,text:`What did you read? Can you tell us about ${C[ROLES[G.role][0]].name}? How much is it per person?`}]}
+const fav={'The Saver':'jeonju','The Planner':'gangneung','The Explorer':'busan','The Foodie':'jeonju'};
+function negOpening(){
+const t=G.team;return [{who:'sys',text:'Negotiation started. Persuade your team with reasons and comparisons.'},
+...t.map(m=>({who:m.name,text:{'The Saver':'I want to save money. Jeonju is by far the most affordable option, so I vote for Jeonju.','The Planner':'I want an easy trip. Gangneung is under two hours by KTX, so it’s far less tiring.','The Explorer':'I want a great atmosphere. Busan has beaches and a lively city, so I prefer Busan.','The Foodie':'I want to eat well. Jeonju is famous for bibimbap, and we’d have far more money for food.'}[m.persona]})),
+{who:t[0].name,text:'What do you think? Which city should we choose, and why?'}]}
+
+/* ---------- chat rendering ---------- */
+const colorOf=w=>{if(w==='me')return COL[G.persona];const m=G.team.find(t=>t.name===w);return m?COL[m.persona]:'#888'};
+function drawLog(kind){const box=$(kind+'Log');box.innerHTML='';if(!G){box.innerHTML='<div class="hidden-note">Join your team first (Pre-stage, Part 2).</div>';return}
+for(const m of G[kind==='jig'?'jig':'neg']){const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':m.who==='sys'?'sys':'');
+if(m.who!=='sys'){const a=document.createElement('span');a.className='av';a.style.background=colorOf(m.who);a.textContent=m.who==='me'?'Y':m.who[0];d.appendChild(a)}
+const b=document.createElement('div');b.className='bub';if(m.who!=='sys'){const w=document.createElement('div');w.className='who';const mt=G.team.find(t=>t.name===m.who);w.textContent=m.who==='me'?'You':`${m.who} · ${mt?mt.persona:''}`;b.appendChild(w)}
+const p=document.createElement('div');p.textContent=m.text;b.appendChild(p);d.appendChild(b);box.appendChild(d)}
+box.scrollTop=box.scrollHeight}
+
+/* ---------- TLF detection ---------- */
+const tlfMatches=t=>[...(t.match(/\b(slightly|considerably|far|much|a lot|a bit|a little)\s+(more|less)\s+\w+|\b(slightly|considerably|far|much|a lot|a bit|a little)\s+\w+er\b/gi)||[]),...(t.match(/\bby far\s+the\s+(most|least|best|worst|\w+est)\b/gi)||[])].filter(x=>!/^far\s+(more|less)?\s*(away|from)/i.test(x));
+const wrongBy=t=>t.match(/\bby far\s+(more|less|\w+er)\b/gi)||[];
+const cityIn=t=>{const l=t.toLowerCase(),k={busan:['busan','부산'],jeonju:['jeonju','전주'],gangneung:['gangneung','강릉'],yeosu:['yeosu','여수']};return IDS.filter(c=>k[c].some(w=>l.includes(w)))};
+
+/* ---------- jigsaw bot (practice mode) ---------- */
+function jigBot(t){const out=[],cs=cityIn(t),l=t.toLowerCase();
+const asp=[/(cost|price|how much|expensive|cheap|₩|won|money|budget|pay)/.test(l)&&'cost',/(travel|time|get there|ktx|bus|train|long|hour|transport|far from)/.test(l)&&'travel',/(see|do|food|eat|attraction|famous|like|fun|activit|place)/.test(l)&&'see'].filter(Boolean);
+for(const c of cs){
+if(mine().includes(c)){const n=num(t);const okN=String(n).includes(String(C[c].total));
+if(okN){const asker=G.team.find(m=>!ROLES[m.role].includes(c));const other=missing()[0];out.push({who:asker.name,text:`Thanks! So ${C[c].name} is ${won(C[c].total)}. That means ${cmp(c,ROLES[asker.role][0])}.`})}
+else if(/\d/.test(t)){const p=knows(c)[0];out.push({who:p.name,text:`Hmm, I read ${C[c].name} too. Can you check the total again?`})}
+else{const asker=G.team.find(m=>!ROLES[m.role].includes(c));out.push({who:asker.name,text:`Sounds good! And how much is ${C[c].name} per person?`})}}
+else{const p=knows(c)[0],a=asp.length?asp:['cost','travel','see'];
+const parts=a.map(x=>x==='cost'?`${C[c].name} costs ${won(C[c].total)} per person: ${breakdown(c)}.`:x==='travel'?C[c].travel:C[c].see);
+out.push({who:p.name,text:parts.join(' ')})}}
+if(!cs.length){const m=missing()[0];out.push({who:G.team[0].name,text:/\?/.test(t)?`Which city do you mean? Try asking about ${C[m].name}, for example: “How much is ${C[m].name} per person?”`:`Interesting! Don’t forget to ask about ${missing().map(c=>C[c].name).join(' and ')}.`})}
+const untold=mine().find(c=>!G.told[c]);
+if(untold&&!cs.includes(untold)&&out.length<2){const asker=G.team.find(m=>!ROLES[m.role].includes(untold));out.push({who:asker.name,text:`By the way, can you tell us about ${C[untold].name}? How much does it cost per person?`})}
+return out}
+
+/* ---------- negotiation bot (practice mode) ---------- */
+const REACT={
+'The Saver':{busan:'Busan is far more expensive than Jeonju. We’d only have ₩7,900 each left!',yeosu:'Yeosu breaks our ₩50,000 buffer rule, so it’s out.',gangneung:'Gangneung is slightly more expensive than Jeonju. I could accept it if it’s worth it.',jeonju:'Jeonju is by far the most affordable option. I love it!'},
+'The Planner':{busan:'The KTX to Busan is fast, but it’s considerably pricier.',yeosu:'Getting to Yeosu takes far longer than the other cities.',jeonju:'Jeonju is close and walkable, which is nice.',gangneung:'Gangneung is under two hours by KTX, so it’s by far the easiest trip.'},
+'The Explorer':{busan:'Busan has the beaches and the city atmosphere I want!',jeonju:'Jeonju is cultural, but there’s no ocean.',gangneung:'Gangneung has peaceful ocean views. That’s great.',yeosu:'Yeosu’s night view is beautiful, but we can’t afford it.'},
+'The Foodie':{busan:'I love seafood markets, but in Busan we’d have almost no money left to eat.',jeonju:'Jeonju’s bibimbap is famous, and we’d have far more money for food.',gangneung:'Gangneung’s cafés and seafood sound great, though they can add up.',yeosu:'Gejang in Yeosu sounds amazing, but it’s over our buffer.'}};
+function negBot(t){const cs=cityIn(t),c=cs[cs.length-1],tl=tlfMatches(t).length,why=/(because|since|so |but|however|while|although)/i.test(t),out=[];
+if(!c){out.push({who:G.team[1].name,text:'Which city do you suggest? Please give a reason with a comparison, like “far cheaper than” or “by far the most relaxing”.'});return out}
+if(c==='yeosu'){const s=G.team.find(m=>m.persona==='The Saver')||G.team[0];out.push({who:s.name,text:REACT['The Saver'].yeosu});return out}
+const ranked=G.team.slice().sort((a,b)=>(fav[a.persona]===c)-(fav[b.persona]===c));
+if(tl&&why){const m=ranked.find(x=>!(G.conv||[]).includes(x.name+c))||ranked[0];G.conv=[...(G.conv||[]),m.name+c];out.push({who:m.name,text:`That’s a good point. ${REACT[m.persona][c]} OK, I could agree to ${C[c].name}.`})}
+else{const m=ranked[0];out.push({who:m.name,text:REACT[m.persona][c]});out.push({who:ranked[1].name,text:tl?'Can you give us a reason? Why is it better for the whole group?':`Can you compare it with another city? For example: “${cmp(c,c==='jeonju'?'gangneung':'jeonju')}.”`})}
+return out}
+
+/* ---------- AI prompts ---------- */
+const teamLines=()=>G.team.map(m=>`- ${m.name}: ${m.persona} (${PER[m.persona]}) Read: ${ROLES[m.role].map(c=>C[c].name).join(' and ')}.`).join('\n');
+const factLine=c=>`${C[c].name}: ${won(C[c].total)} per person (${breakdown(c)}). Travel: ${C[c].travel} Attractions: ${C[c].see}`;
+function jigInstr(){return `You are role-playing three teammates in an English class jigsaw game for a Korean university student (CEFR B1–B2). The student is the fourth member (${G.persona}, Student ${G.role}) and read ${mine().map(c=>C[c].name).join(' and ')}.
+Teammates:
+${teamLines()}
+What each teammate knows. A teammate knows ONLY the cities they read:
+${IDS.map(c=>factLine(c)+' Known by: '+(knows(c).map(m=>m.name).join(', ')||'nobody but the student')).join('\n')}
+Phase: information exchange. The student must learn the cost, travel and attractions of the cities they did not read, and explain their own cities to the team.
+Rules:
+- Reply with 1 or 2 teammates speaking. Each line starts with the name and a colon. 1–2 short sentences each.
+- A teammate gives information only about a city they read, and only what the student asked. Do not give everything at once.
+- Teammates who did not read the student's cities ask the student about them (cost per person, travel, attractions), one question at a time. If the student gives a wrong number, a teammate who read the same city gently asks them to check.
+- Use the target language naturally: slightly / considerably / far + comparative, by far + superlative.
+- Simple, friendly English. No markdown. Never write lines for the student.`}
+function negInstr(){return `You are role-playing three teammates in an English class decision-making game for a Korean university student (CEFR B1–B2). The student is the fourth member and plays ${G.persona} (${PER[G.persona]}).
+Teammates:
+${teamLines()}
+Everyone now knows all the facts:
+${IDS.map(factLine).join('\n')}
+Group of 4, budget ₩1,000,000, must keep at least ₩50,000 (max spend ₩950,000). Group totals: Jeonju ₩624,000, Gangneung ₩680,800, Busan ₩918,400 (only ₩31,600 free, ₩7,900 each), Yeosu ₩976,000 (breaks the buffer rule).
+Rules:
+- Reply with 1 or 2 teammates speaking. Each line starts with the name and a colon. 1–2 short sentences each.
+- Each teammate defends their own priority. A teammate agrees with the student only when the student gives a clear reason using a comparison with a modifier (far cheaper than, slightly more expensive, by far the most...). Otherwise push back politely or ask for a reason.
+- If Yeosu is suggested, point out that it breaks the ₩50,000 buffer rule.
+- Model the target language naturally. Simple, friendly English. No markdown.
+- Never make the final decision for the student and never write lines for the student.`}
+const toMsgs=(instr,log)=>{const msgs=[{role:'user',content:instr+'\n\nThe chat so far follows. Continue as the teammates.'}];
+for(const m of log){if(m.who==='sys')continue;const role=m.who==='me'?'user':'assistant',text=m.who==='me'?m.text:`${m.who}: ${m.text}`;const last=msgs[msgs.length-1];
+if(last.role===role)last.content+='\n'+text;else msgs.push({role,content:text})}
+if(msgs[msgs.length-1].role!=='user')msgs.push({role:'user',content:'(continue)'});return msgs};
+const parseAI=txt=>{const out=[];for(const line of txt.split('\n')){const s=line.trim();if(!s)continue;const m=s.match(/^\**([A-Za-z]+)\**\s*(?:\([^)]*\))?\s*:\s*(.+)$/);
+if(m&&G.team.some(t=>t.name===m[1]))out.push({who:m[1],text:m[2]});else if(out.length)out[out.length-1].text+=' '+s;else out.push({who:G.team[0].name,text:s})}return out.slice(0,3)};
+
+/* ---------- send ---------- */
+let busy=false;
+async function send(kind,text){if(!G||busy||!text.trim())return;
+const log=kind==='jig'?G.jig:G.neg;log.push({who:'me',text});
+const tl=tlfMatches(text).length;if(kind==='jig'){G.tlfJ+=tl;for(const c of mine())if(cityIn(text).includes(c)&&String(num(text)).includes(String(C[c].total)))G.told[c]=true}
+else{G.tlfN+=tl;G.turnsN++;if(/(but|however|yet|although|while|i see|i agree|fair point|good point|you're right|you are right)/i.test(text))G.counter++}
+save();drawLog(kind);drawBadges();
+const wb=wrongBy(text);busy=true;$(kind+'Typing').textContent='Your teammates are typing…';
+let replies=null;
+if(sample){try{const r=await sample(toMsgs(kind==='jig'?jigInstr():negInstr(),log),{modelTier:'quick',cache:false});replies=parseAI(r.text||'')}catch(e){replies=null}}
+if(!replies||!replies.length)replies=kind==='jig'?jigBot(text):negBot(text);
+if(wb.length)replies.push({who:G.team[2].name,text:`Small tip: say “far ${wb[0].split(/\s+/).pop()}” or “by far the …est”, not “${wb[0]}”.`});
+await new Promise(r=>setTimeout(r,sample?0:600));
+log.push(...replies);busy=false;$(kind+'Typing').textContent='';save();drawLog(kind)}
+$('jigForm').addEventListener('submit',e=>{e.preventDefault();const v=$('jigIn').value;$('jigIn').value='';send('jig',v)});
+$('negForm').addEventListener('submit',e=>{e.preventDefault();const v=$('negIn').value;$('negIn').value='';send('neg',v)});
+const QJ=()=>G?[...missing().map(c=>`How much is ${C[c].name} per person?`),...missing().map(c=>`What can we do in ${C[c].name}?`),...mine().map(c=>`I read ${C[c].name}. It costs ₩ per person.`),'It’s considerably cheaper than ']:[];
+const QN=['I think we should choose  because ','  is far cheaper than ','  is by far the most  option.','I see your point, but ','While  is more scenic than , it leaves us far less money.'];
+const drawQuick=()=>{$('jigQuick').innerHTML=QJ().map(q=>`<button type="button">${q.replace(/</g,'&lt;')}</button>`).join('');$('negQuick').innerHTML=QN.map(q=>`<button type="button">${q}</button>`).join('')};
+$('jigQuick').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('jigIn').value=e.target.textContent;$('jigIn').focus()}});
+$('negQuick').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('negIn').value=e.target.textContent;$('negIn').focus()}});
+const drawBadges=()=>{if(!G)return;$('jigBadge').textContent=`Told the team: ${mine().filter(c=>G.told[c]).length} / 2 cities`;$('negBadge').textContent=`Comparisons with modifiers: ${G.tlfN} / 3`;drawCrit()};
+
+/* ---------- cards ---------- */
+let hide=false;
+const cardHTML=id=>{const c=C[id];return `<article class="card city"><h3>${c.name}: ${c.title}</h3><p>${c.text}</p><div class="cost"><b>Estimated cost per person:</b> ${c.cost.map(([k,v])=>`${k} <b>${won(v)}</b>`).join(' · ')} → <b>Total ${won(c.total)}</b></div></article>`};
+const drawCards=()=>{const rev=$('review').checked;
+if(!G&&!rev){$('cards').innerHTML='<div class="hidden-note">Join your team first (Pre-stage, Part 2) to get your two reading cards.</div>';return}
+if(hide&&!rev){$('cards').innerHTML='<div class="hidden-note">Cards hidden. Share what you read in your own words.</div>';return}
+$('cards').innerHTML=(rev?IDS:mine()).map(cardHTML).join('')};
+$('hideCards').onclick=()=>{hide=!hide;$('hideCards').setAttribute('aria-pressed',hide);$('hideCards').textContent=hide?'Show my cards again':'Hide my cards while I chat';drawCards()};
+$('review').onchange=drawCards;
+
+/* ---------- Before class: article ---------- */
+const mark=(el,ok)=>{el.style.borderColor=ok?'var(--ok)':'var(--no)'};
+const TD1=[['How to travel cheaply in South Korea',0],['Cities outside Seoul are also worth visiting',1],['Why Seoul is the best city in South Korea',0]];
+$('td1').innerHTML=TD1.map(([t],i)=>`<button data-i="${i}" aria-pressed="false">${t}</button>`).join('');
+$('td1').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('td1').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const ok=TD1[+b.dataset.i][1];$('td1r').className='res '+(ok?'good':'bad');$('td1r').textContent=ok?'✓ Right. The article says other cities have their own character, not only Seoul.':'✗ Look at the title and the first paragraph again.'});
+const TD2=[['Busan','a seaside break'],['Gyeongju','history'],['Daejeon','innovation'],['Gwangju','kimchi'],['Gangneung','nature']];
+const td2o=TD2.map(x=>x[1]).sort();
+$('td2').tBodies[0].innerHTML=TD2.map(([c],i)=>`<tr><td><b>${c}</b></td><td><select id="t2_${i}" aria-label="${c} is best for"><option value="">Choose…</option>${td2o.map(o=>`<option>${o}</option>`).join('')}</select></td></tr>`).join('');
+$('td2c').onclick=()=>{let n=0;TD2.forEach(([,a],i)=>{const ok=$('t2_'+i).value===a;n+=ok;mark($('t2_'+i),ok)});$('td2r').className='res '+(n===5?'good':'');$('td2r').textContent=`${n} / 5 correct`};
+const TD3=[['A friend who loves beaches and seafood',['Busan','Gangneung'],'Busan (a seaside break) fits best; Gangneung also has a beach.'],['A friend who wants mountains, forests and quiet',['Gangneung'],'Gangneung is “best for nature”.'],['A friend who loves food and going out at night',['Gwangju'],'Gwangju: kimchi, and nightlife cheaper than Seoul.'],['A friend who loves old temples and kings',['Gyeongju'],'Gyeongju is “best for history”.']];
+const cities5=TD2.map(x=>x[0]);
+$('td3').innerHTML=TD3.map(([q],i)=>`<label for="t3_${i}" style="margin-top:10px">${q}</label><select id="t3_${i}"><option value="">Choose…</option>${cities5.map(c=>`<option>${c}</option>`).join('')}</select><p class="res" id="t3r_${i}" style="margin-top:4px"></p>`).join('');
+$('td3c').onclick=()=>{let n=0;TD3.forEach(([,a,ex],i)=>{const ok=a.includes($('t3_'+i).value);n+=ok;mark($('t3_'+i),ok);const r=$('t3r_'+i);r.className='res '+(ok?'good':'bad');r.textContent=(ok?'✓ ':'✗ ')+ex});$('td3r').textContent=`${n} / 4`};
+const BU1=[['Jagalchi in Busan is the country’s ______ fish market.',['oldest','largest','cheapest'],1],['Which Busan temple is by the sea?',['Bulguksa','Haedong Yonggungsa','Seokguram'],1],['How long is the bus ride from Gyeongju to Bulguksa Temple?',['10 minutes','30 minutes','2 hours'],1],['About how many kinds of kimchi may exist?',['20','200','2,000'],1],['What is Gyeongpo in Gangneung?',['a long white-sand beach','a fish market','a mountain ridge'],0]];
+$('bu1').innerHTML=BU1.map(([q,o],i)=>`<label for="b1_${i}" style="margin-top:10px">${q}</label><select id="b1_${i}"><option value="">Choose…</option>${o.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select>`).join('');
+$('bu1c').onclick=()=>{let n=0;BU1.forEach(([,,a],i)=>{const ok=$('b1_'+i).value===String(a);n+=ok;mark($('b1_'+i),ok)});$('bu1r').className='res '+(n===5?'good':'');$('bu1r').textContent=`${n} / 5 correct`};
+const BU2=[['pedestrianised (Gwangju)','closed to cars, for people walking'],['briny (Gangneung)','salty, like seawater'],['thoroughfare (Daejeon)','a main road or street'],['hermitage (Gyeongju)','a quiet place where a monk lives alone']];
+const bu2o=BU2.map(x=>x[1]).sort();
+$('bu2').tBodies[0].innerHTML=BU2.map(([w],i)=>`<tr><td><b>${w}</b></td><td><select id="b2_${i}" aria-label="Meaning of ${w}"><option value="">Choose…</option>${bu2o.map(o=>`<option>${o}</option>`).join('')}</select></td></tr>`).join('');
+$('bu2c').onclick=()=>{let n=0;BU2.forEach(([,m],i)=>{const ok=$('b2_'+i).value===m;n+=ok;mark($('b2_'+i),ok)});$('bu2r').className='res '+(n===4?'good':'');$('bu2r').textContent=`${n} / 4 correct`};
+$('bu3c').onclick=()=>{const v=$('bu3').value.trim().toLowerCase(),ok=v==='notably';mark($('bu3'),ok);$('bu3r').className='res '+(ok?'good':'bad');$('bu3r').textContent=ok?'✓ “notably cheaper than” works like “considerably cheaper than”. It shows a big difference. This is today’s grammar!':'✗ Scan the Gwangju section for the word before “cheaper”.'};
+const br=$('bring');br.value=S.get('bring','');br.oninput=()=>S.set('bring',br.value);
+
+/* ---------- Pre ---------- */
+const PICS={
+busan:'<svg class="pic" viewBox="0 0 220 110" aria-hidden="true"><rect width="220" height="110" fill="#BFE3F2"/><rect x="20" y="20" width="22" height="50" fill="#5C7A90"/><rect x="48" y="10" width="18" height="60" fill="#46637A"/><rect x="72" y="28" width="24" height="42" fill="#6B8BA0"/><rect x="150" y="18" width="20" height="52" fill="#46637A"/><path d="M0 70h220v40H0z" fill="#2F86B8"/><path d="M0 88q30-8 60 0t60 0 60 0 40 0v22H0z" fill="#F2DDB0"/></svg>',
+jeonju:'<svg class="pic" viewBox="0 0 220 110" aria-hidden="true"><rect width="220" height="110" fill="#F4E6CC"/><path d="M20 58q50-30 90-22 40-8 90 22z" fill="#3B3B3B"/><rect x="40" y="58" width="140" height="36" fill="#B98552"/><rect x="60" y="66" width="22" height="28" fill="#F4E6CC"/><rect x="100" y="66" width="22" height="20" fill="#F4E6CC"/><rect x="140" y="66" width="22" height="20" fill="#F4E6CC"/><rect y="94" width="220" height="16" fill="#9C7A50"/></svg>',
+gangneung:'<svg class="pic" viewBox="0 0 220 110" aria-hidden="true"><rect width="220" height="110" fill="#D7EEF5"/><path d="M0 60h220v50H0z" fill="#3A9BC1"/><path d="M90 52h44v30q0 14-22 14T90 82z" fill="#FFFFFF"/><path d="M134 60q16 0 16 12t-16 12" fill="none" stroke="#FFFFFF" stroke-width="6"/><path d="M100 40q4-10 0-18M112 40q4-10 0-18M124 40q4-10 0-18" stroke="#7A5A3A" stroke-width="3" fill="none"/></svg>',
+yeosu:'<svg class="pic" viewBox="0 0 220 110" aria-hidden="true"><rect width="220" height="110" fill="#1D2A4D"/><circle cx="180" cy="22" r="10" fill="#F7E7A6"/><path d="M0 80h220v30H0z" fill="#23466E"/><path d="M130 82q30-26 70 0z" fill="#2E5B3C"/><path d="M10 20L210 60" stroke="#CFD8E3" stroke-width="2"/><rect x="88" y="38" width="20" height="16" rx="3" fill="#E2583E"/><path d="M98 34v6" stroke="#CFD8E3" stroke-width="2"/></svg>'};
+const GUESS=[['gangneung','Ocean-view cafés lined up along the coast'],['busan','A big beach with tall buildings behind it'],['yeosu','A cable car over the sea to an island at night'],['jeonju','Rows of traditional wooden houses with curved roofs']];
+$('guess').innerHTML=GUESS.map(([id,hint],i)=>`<div class="card">${PICS[id]}<p>${hint}</p><label for="g${i}">Where is this?</label><select id="g${i}"><option value="">Choose…</option>${IDS.map(c=>`<option value="${c}">${C[c].name}</option>`).join('')}</select><div class="row"><button class="btn small ghost" data-g="${i}">Reveal</button></div><p class="res" id="gr${i}"></p></div>`).join('');
+$('guess').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const i=+b.dataset.g,[id]=GUESS[i],v=$('g'+i).value,r=$('gr'+i);r.className='res '+(v===id?'good':'');r.textContent=(v===id?'Correct! ':'It’s ')+C[id].name+'.'});
+let rank=S.get('rank',['busan','jeonju','gangneung','yeosu']);
+const ord=['1st (most)','2nd','3rd','4th (least)'];
+const drawRank=()=>{$('rank').innerHTML=rank.map((c,i)=>`<li><span class="n">${ord[i].split(' ')[0]}</span><span class="c">${C[c].name}</span><button class="iconbtn" data-up="${i}" aria-label="Move ${C[c].name} up">↑</button><button class="iconbtn" data-dn="${i}" aria-label="Move ${C[c].name} down">↓</button></li>`).join('')};
+$('rank').addEventListener('click',e=>{const u=e.target.closest('[data-up]'),d=e.target.closest('[data-dn]');let i,j;if(u){i=+u.dataset.up;j=i-1}else if(d){i=+d.dataset.dn;j=i+1}else return;if(j<0||j>3)return;[rank[i],rank[j]]=[rank[j],rank[i]];S.set('rank',rank);drawRank()});drawRank();
+const V=[['round-trip','a journey to a place and back again'],['accommodation','a place to stay, such as a hotel'],['guesthouse / pension','small, low-cost places to stay'],['affordable','not expensive'],['pricey','expensive'],['accessible','easy to reach or get to'],['bustling','busy and full of people and activity'],['heritage','traditions and buildings from the past'],['buffer','money kept for unexpected costs']];
+const opts=V.map(v=>v[1]).sort();
+$('vocab').tBodies[0].innerHTML=V.map(([w],i)=>`<tr><td><b>${w}</b></td><td><select id="v${i}" aria-label="Meaning of ${w}"><option value="">Choose…</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select></td><td id="vr${i}"></td></tr>`).join('');
+$('vocabCheck').onclick=()=>{let n=0;V.forEach(([,m],i)=>{const ok=$('v'+i).value===m;n+=ok;const c=$('vr'+i);c.textContent=ok?'✓ Correct':'✗ Try again';c.className=ok?'good':'bad'});$('vocabRes').textContent=`${n} / ${V.length} correct`};
+const Q=[['Taking a taxi (₩25,000) is ___ more expensive than taking the subway (₩1,500).',['slightly','far'],1,'A huge difference needs a strong modifier: far.'],
+['A ₩4,800 coffee is ___ more expensive than a ₩4,500 coffee.',['slightly','far'],0,'A small difference: slightly.'],
+['For getting around Seoul, the subway is ___ the most convenient option.',['far','by far'],1,'Superlatives take “by far”: by far the most convenient.'],
+['Is this sentence correct? “This café is by far cheaper than that one.”',['Correct','Not correct'],1,'Use “far cheaper than” or “by far the cheapest”.']];
+$('tlfQuiz').innerHTML='<h3>Quick quiz</h3>'+Q.map(([q,o],i)=>`<p style="margin-top:12px">${i+1}. ${q}</p><div class="pills" style="margin:4px 0">${o.map((x,j)=>`<button data-q="${i}" data-a="${j}" aria-pressed="false">${x}</button>`).join('')}</div><p class="res" id="qr${i}"></p>`).join('');
+$('tlfQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const i=+b.dataset.q,a=+b.dataset.a,ok=a===Q[i][2];b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const r=$('qr'+i);r.className='res '+(ok?'good':'bad');r.textContent=(ok?'✓ Right. ':'✗ Not quite. ')+Q[i][3]});
+
+/* ---------- chart & prediction ---------- */
+const ch=S.get('chart',{});
+$('chart').tBodies[0].innerHTML=IDS.map(c=>`<tr><td><b>${C[c].name}</b></td><td><input inputmode="numeric" id="cc_${c}" aria-label="${C[c].name} cost per person"></td><td><input id="ct_${c}" aria-label="${C[c].name} travel"></td><td><input id="ca_${c}" aria-label="${C[c].name} attractions"></td></tr>`).join('');
+IDS.forEach(c=>['cc','ct','ca'].forEach(p=>{const el=$(p+'_'+c);el.value=ch[p+'_'+c]||'';el.oninput=()=>{ch[p+'_'+c]=el.value;S.set('chart',ch)}}));
+$('costCheck').onclick=()=>{let n=0;IDS.forEach(c=>{const el=$('cc_'+c),ok=num(el.value)===C[c].total;n+=ok;el.style.borderColor=ok?'var(--ok)':'var(--no)'});if(G){G.costsOk=n===4;save()}$('costRes').className='res '+(n===4?'good':'');$('costRes').textContent=n===4?'All four costs are correct! Now check your prediction.':`${n} / 4 correct. Ask your teammates about the red ones.`};
+$('predCheck').onclick=()=>{if(!IDS.every(c=>num($('cc_'+c).value)===C[c].total)){$('predOut').innerHTML='<p class="bad">First get all four costs correct.</p>';return}
+const actual=[...IDS].sort((a,b)=>C[b].total-C[a].total);
+$('predOut').innerHTML=`<table class="stack"><thead><tr><th>Rank</th><th>Your prediction</th><th>Actual</th><th>Match?</th></tr></thead><tbody>${actual.map((c,i)=>`<tr><td>${ord[i]}</td><td>${C[rank[i]].name}</td><td><b>${C[c].name}</b> (${won(C[c].total)})</td><td class="${rank[i]===c?'good':'bad'}">${rank[i]===c?'✓ Yes':'✗ No'}</td></tr>`).join('')}</tbody></table><p style="margin-top:10px">Ready? Go to the <a href="#post">Post-stage</a> and persuade your team.</p>`};
+
+/* ---------- calc ---------- */
+$('calc').tBodies[0].innerHTML=IDS.map(c=>`<tr><td><b>${C[c].name}</b></td><td><input inputmode="numeric" id="kt_${c}" aria-label="${C[c].name} group total"></td><td><input inputmode="numeric" id="kb_${c}" aria-label="${C[c].name} buffer"></td><td><select id="ky_${c}" aria-label="${C[c].name} keeps the buffer"><option value="">Choose…</option><option value="y">Yes</option><option value="n">No</option></select></td></tr>`).join('');
+$('calcCheck').onclick=()=>{let n=0;IDS.forEach(c=>{const t=C[c].total*4,b=1000000-t,y=b>=50000?'y':'n';[['kt_',num($('kt_'+c).value)===t],['kb_',num($('kb_'+c).value)===b],['ky_',$('ky_'+c).value===y]].forEach(([p,ok])=>{$(p+c).style.borderColor=ok?'var(--ok)':'var(--no)';n+=ok})});$('calcRes').className='res '+(n===12?'good':'');$('calcRes').textContent=n===12?'All correct! Which city is out?':`${n} / 12 correct. Check the red boxes.`};
+
+/* ---------- proposal & score ---------- */
+$('finalCity').innerHTML+=IDS.map(c=>`<option value="${c}">${C[c].name}</option>`).join('');
+const drawCrit=()=>{const items=[[G&&G.final,'The team agreed on one destination.'],[G&&G.final&&G.final!=='yeosu','The group total is ₩950,000 or less.'],[G&&G.tlfN>=3,'You used at least 3 comparisons with modifiers.'],[G&&G.counter>=1,'You made a counterargument or a concession.']];$('crit').innerHTML=items.map(([ok,t])=>`<li class="${ok?'good':''}">${ok?'✓ ':''}${t}</li>`).join('')};
+$('proposeBtn').onclick=()=>{if(!G){$('proposeRes').textContent='Join your team first.';return}const c=$('finalCity').value;if(!c){$('proposeRes').textContent='Choose a destination.';return}
+G.neg.push({who:'me',text:`I propose ${C[c].name} as our final choice.`});
+if(c==='yeosu'){const s=G.team.find(m=>m.persona==='The Saver')||G.team[0];G.neg.push({who:s.name,text:'Sorry, Yeosu breaks our ₩50,000 buffer rule. We can’t choose it.'});$('proposeRes').className='res bad';$('proposeRes').textContent='Not accepted: Yeosu breaks the buffer rule.'}
+else if(G.tlfN<3||G.turnsN<3){G.neg.push({who:G.team[0].name,text:`We’re not convinced yet. Can you give us more reasons with comparisons? (${G.tlfN} / 3 so far)`});$('proposeRes').className='res bad';$('proposeRes').textContent=`Not yet: use at least 3 comparisons with modifiers (${G.tlfN} / 3) and talk with your team a little more.`}
+else{G.final=c;const left=1000000-C[c].total*4;G.neg.push(...G.team.map(m=>({who:m.name,text:fav[m.persona]===c?`Yes! ${C[c].name} is my favourite anyway.`:`OK, you convinced me. ${C[c].name} works for the whole group.`})),{who:'sys',text:`Decision: ${C[c].name}. Group total ${won(C[c].total*4)}, buffer ${won(left)}.`});$('proposeRes').className='res good';$('proposeRes').textContent='Accepted! See your result below.';drawResult();setTimeout(()=>location.hash='result',300)}
+save();drawLog('neg');drawCrit()};
+function scoreParts(){if(!G)return[];const told=mine().filter(c=>G.told[c]).length;return [
+['Correct costs in your chart',G.costsOk?25:0,25],['Explained your cities to the team',told===2?15:told===1?8:0,15],['Comparisons with modifiers',Math.min(30,(G.tlfJ+G.tlfN)*5),30],['Counterarguments and concessions',Math.min(10,G.counter*5),10],['Team agreement within the rules',G.final&&G.final!=='yeosu'?20:0,20]]}
+function drawResult(){if(!G||!G.final){$('score').textContent='–';$('scoreT').tBodies[0].innerHTML='';return}
+const p=scoreParts(),tot=p.reduce((a,x)=>a+x[1],0);$('score').textContent=tot;
+$('resLead').textContent=`Your team chose ${C[G.final].name}. Group total ${won(C[G.final].total*4)}, with ${won(1000000-C[G.final].total*4)} left.`;
+$('scoreT').tBodies[0].innerHTML=p.map(([k,v,m])=>`<tr><td>${k}</td><td class="num"><b>${v}</b> / ${m}</td></tr>`).join('')}
+
+/* ---------- feedback ---------- */
+const myLines=()=>G?[...G.jig,...G.neg].filter(m=>m.who==='me').map(m=>'- '+m.text).join('\n'):'';
+const fbPrompt=()=>`You are a friendly English feedback assistant for a Korean university EFL student (CEFR B1–B2). The student played a travel-planning game with three teammates and chose ${G&&G.final?C[G.final].name:'a destination'}. The target language is modifying comparatives and superlatives (slightly / considerably / far + comparative; by far + superlative).
+Here is everything the student wrote:
+${myLines()}
+Give short feedback in simple English with three headings: 1. Comparisons you used well (quote 2–3). 2. Mistakes to fix (correct them, e.g. "by far cheaper" → "far cheaper"). 3. One tip for next time. Under 150 words. Plain text, no markdown symbols.`;
+$('fbBtn').onclick=async()=>{if(!G||!myLines()){$('fbOut').textContent='Play the game first.';return}if(!sample){$('fbOut').textContent='AI feedback works when this page is open in Claude. Use “Copy as a ChatGPT prompt” instead.';return}
+$('fbBtn').disabled=true;$('fbOut').textContent='Thinking…';
+try{const r=await sample(fbPrompt(),{modelTier:'quick',cache:false,onText:({text})=>{$('fbOut').textContent=text}});$('fbOut').textContent=r.text}
+catch(e){$('fbOut').textContent=e&&e.code==='not_granted'?'AI feedback was not allowed. Copy the prompt for ChatGPT instead.':e&&e.code==='rate_limited'?'Too many requests. Wait a minute and try again.':'Something went wrong. Please try again.'}
+finally{$('fbBtn').disabled=false}};
+$('fbCopy').onclick=async()=>{if(!G||!myLines()){$('fbOut').textContent='Play the game first.';return}try{await navigator.clipboard.writeText(fbPrompt());$('fbOut').textContent='Prompt copied. Paste it into ChatGPT.'}catch(e){$('fbOut').textContent='Copy was blocked by the browser.'}};
+
+/* ---------- twist & key ---------- */
+$('twistBtn').onclick=()=>{$('twistOut').innerHTML=`<table><thead><tr><th>City</th><th class="num">Group total with activity</th><th>Result</th></tr></thead><tbody>${IDS.map(c=>{const t=C[c].total*4+120000;return `<tr><td>${C[c].name}</td><td class="num">${won(t)}</td><td>${t<=950000?'Still works':'Over the budget'}</td></tr>`}).join('')}</tbody></table>`};
+$('key').innerHTML=IDS.map(c=>{const t=C[c].total*4,b=1000000-t;return `<tr><td>${C[c].name}</td><td class="num">${won(C[c].total)}</td><td class="num">${won(t)}</td><td class="num">${won(b)}</td><td class="${b>=50000?'good':'bad'}">${b>=50000?'Meets the rule':'Breaks the rule'}</td></tr>`}).join('');
+
+function drawAll(){drawSetup();drawCards();drawLog('jig');drawLog('neg');drawQuick();drawBadges();drawCrit();drawResult()}
+drawAll();
+}
+</script>
+</body>
+</html>
